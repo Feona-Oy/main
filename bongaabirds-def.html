@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BongaaBirds-Def · Passive Acoustic Drone Detection</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Nordic Night & Finnish Flag Palette (#002F6C / #003580 & Crisp Snow White) */
+  --bg: #040d1a;
+  --surface: #091a32;
+  --surface-elevated: #0e2647;
+  --fin-blue: #003580;
+  --fin-blue-bright: #2e7de9;
+  --fin-blue-glow: rgba(46, 125, 233, 0.22);
+  --snow: #ffffff;
+  --border: rgba(168, 204, 245, 0.16);
+  --border-strong: rgba(168, 204, 245, 0.34);
+  --text: #f4f8fc;
+  --muted: #9eb6d4;
+  --amber: #f5a623;
+  --amber-dim: rgba(245, 166, 35, 0.14);
+  --sage: #64d29b;
+  --sage-dim: rgba(100, 210, 155, 0.14);
+  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --radius: 14px;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(ellipse 85% 55% at 75% -5%, rgba(0, 53, 128, 0.55), transparent 65%),
+    radial-gradient(ellipse 65% 45% at 15% 18%, rgba(46, 125, 233, 0.16), transparent 60%),
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px;
+  color: var(--text);
+  font: 400 17px/1.65 var(--body);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 {
+  font-family: var(--display);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  margin: 0;
+}
+p { margin: 0; }
+a { color: #6eb0ff; text-decoration: none; transition: color 0.2s ease; }
+a:hover { color: var(--snow); }
+a:focus-visible, button:focus-visible {
+  outline: 2px solid var(--snow);
+  outline-offset: 3px;
+}
+
+.wrap {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+[data-lang="en"] .fi { display: none !important; }
+[data-lang="fi"] .en { display: none !important; }
+
+/* Navigation with subtle Finnish Cross Ribbon Accent */
+.topbar-wrap {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: rgba(4, 13, 26, 0.88);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border);
+}
+.topbar-wrap::before {
+  content: "";
+  display: block;
+  height: 3px;
+  background: linear-gradient(90deg, var(--snow) 0%, var(--snow) 24%, var(--fin-blue-bright) 24%, var(--fin-blue-bright) 34%, var(--snow) 34%, var(--snow) 100%);
+  opacity: 0.9;
+}
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  height: 68px;
+}
+.brand-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+.feona-logo-link {
+  display: inline-flex;
+  align-items: center;
+  line-height: 0;
+  transition: opacity 0.2s ease;
+}
+.feona-logo-link:hover {
+  opacity: 0.88;
+}
+.feona-logo-svg {
+  height: 30px;
+  width: auto;
+  display: block;
+}
+.brand-divider {
+  width: 1px;
+  height: 20px;
+  background: var(--border-strong);
+}
+.brand-product {
+  font: 600 14px var(--mono);
+  letter-spacing: 0.03em;
+  color: #8cc2ff;
+}
+.brand-product:hover {
+  color: var(--snow);
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.nav-links a {
+  font: 500 14px var(--body);
+  color: var(--muted);
+}
+.nav-links a:hover { color: var(--snow); }
+
+.langs {
+  display: inline-flex;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 3px;
+  gap: 2px;
+}
+.langs button {
+  font: 500 12px var(--mono);
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  padding: 5px 10px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.langs button:hover { color: var(--snow); }
+[data-lang="en"] .langs [data-set="en"],
+[data-lang="fi"] .langs [data-set="fi"] {
+  color: var(--fin-blue);
+  background: var(--snow);
+  font-weight: 600;
+}
+
+/* Hero */
+.hero {
+  display: grid;
+  grid-template-columns: 1.08fr 1fr;
+  gap: 48px;
+  align-items: center;
+  padding: 72px 0 68px;
+}
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 500 12px var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #7eb8ff;
+  margin-bottom: 18px;
+}
+.hero h1 {
+  font-size: clamp(36px, 5vw, 58px);
+  font-weight: 700;
+  margin-bottom: 22px;
+  background: linear-gradient(180deg, #ffffff 45%, #b9d5f8 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.hero p.lead {
+  font-size: 18px;
+  line-height: 1.65;
+  color: var(--muted);
+  max-width: 35em;
+}
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 30px;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 500 12px var(--mono);
+  color: var(--snow);
+  background: rgba(0, 53, 128, 0.55);
+  border: 1px solid rgba(110, 176, 255, 0.38);
+  border-radius: 999px;
+  padding: 7px 14px;
+}
+.chip-pulse {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--snow);
+  box-shadow: 0 0 8px var(--snow);
+  animation: pulse 2.2s infinite ease-in-out;
+}
+.chip-origin {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 500 12px var(--mono);
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 7px 13px;
+}
+.fin-flag-mini {
+  position: relative;
+  width: 16px;
+  height: 11px;
+  background: var(--snow);
+  border-radius: 1.5px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.fin-flag-mini::before {
+  content: "";
+  position: absolute;
+  left: 4.5px;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--fin-blue);
+}
+.fin-flag-mini::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--fin-blue);
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.8); }
+}
+
+.hero figure { margin: 0; }
+.diagram-frame {
+  position: relative;
+  background: linear-gradient(160deg, var(--surface-elevated), var(--surface));
+  border: 1px solid var(--border-strong);
+  border-radius: 18px;
+  padding: 12px;
+  box-shadow: 0 24px 60px rgba(0, 10, 28, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+.hero svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 10px;
+  background: #051020;
+}
+.wave-ring {
+  transform-origin: 280px 110px;
+  animation: ripple 4.5s infinite cubic-bezier(0.22, 1, 0.36, 1);
+}
+.wave-ring.w2 { animation-delay: 1.5s; }
+.wave-ring.w3 { animation-delay: 3s; }
+@keyframes ripple {
+  0% { opacity: 0.6; transform: scale(0.75); }
+  100% { opacity: 0; transform: scale(1.25); }
+}
+.hero figcaption {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--muted);
+  margin-top: 12px;
+  padding: 0 4px;
+}
+
+/* Sections */
+.sec {
+  padding: 72px 0;
+  border-top: 1px solid var(--border);
+}
+.sec-head {
+  margin-bottom: 32px;
+}
+.sec-kicker {
+  display: block;
+  font: 500 12px var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #7eb8ff;
+  margin-bottom: 10px;
+}
+.sec h2 {
+  font-size: clamp(28px, 3.6vw, 40px);
+  font-weight: 700;
+  color: var(--snow);
+}
+
+/* Gap / Two-column editorial */
+.split-prose {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 36px;
+  align-items: start;
+}
+.split-prose p {
+  color: var(--muted);
+  font-size: 17px;
+}
+
+/* Steps Grid */
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  counter-reset: s;
+}
+.steps li {
+  position: relative;
+  background: linear-gradient(180deg, var(--surface-elevated), var(--surface));
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px 22px;
+  counter-increment: s;
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+.steps li:hover {
+  transform: translateY(-3px);
+  border-color: rgba(110, 176, 255, 0.45);
+  box-shadow: 0 14px 32px rgba(0, 12, 32, 0.45);
+}
+.steps li::before {
+  content: "STEP " counter(s, decimal-leading-zero);
+  font: 500 11px var(--mono);
+  letter-spacing: 0.08em;
+  color: #7eb8ff;
+  display: block;
+  margin-bottom: 14px;
+}
+.steps h3 {
+  font-size: 20px;
+  margin-bottom: 10px;
+  color: var(--snow);
+}
+.steps p {
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+/* Station Specs & Target */
+.two {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 36px;
+  align-items: start;
+}
+.facts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+.facts li {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 15px 18px;
+  font-size: 15.5px;
+  color: var(--text);
+}
+.facts li::before {
+  content: "";
+  flex-shrink: 0;
+  margin-top: 7px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--snow);
+  box-shadow: 0 0 10px rgba(110, 176, 255, 0.85);
+}
+.target {
+  background: linear-gradient(160deg, rgba(0, 53, 128, 0.55), var(--surface));
+  border: 1px solid rgba(110, 176, 255, 0.38);
+  border-radius: 16px;
+  padding: 28px;
+  box-shadow: 0 16px 40px rgba(0, 10, 28, 0.4);
+}
+.target .tag {
+  display: inline-block;
+  font: 500 11px var(--mono);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--fin-blue);
+  background: var(--snow);
+  padding: 4px 10px;
+  border-radius: 6px;
+  margin-bottom: 18px;
+  font-weight: 600;
+}
+.target-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 18px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+}
+.metric-val {
+  font: 700 28px var(--display);
+  color: var(--snow);
+  line-height: 1.1;
+}
+.metric-lbl {
+  font: 400 12px var(--mono);
+  color: var(--muted);
+  margin-top: 4px;
+}
+.target p {
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+/* Use Case Cards */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+}
+.cards article {
+  background: linear-gradient(180deg, var(--surface-elevated), var(--surface));
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 26px 24px;
+  transition: transform 0.22s ease, border-color 0.22s ease;
+}
+.cards article:hover {
+  transform: translateY(-3px);
+  border-color: rgba(110, 176, 255, 0.45);
+}
+.card-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: rgba(0, 53, 128, 0.65);
+  border: 1px solid rgba(110, 176, 255, 0.35);
+  display: grid;
+  place-items: center;
+  color: var(--snow);
+  margin-bottom: 18px;
+}
+.cards h3 {
+  font-size: 20px;
+  margin-bottom: 10px;
+  color: var(--snow);
+}
+.cards p {
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+/* Privacy & Dual-Use */
+.privacy-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+.privacy-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--fin-blue-bright);
+  border-radius: var(--radius);
+  padding: 26px;
+}
+.privacy-box h3 {
+  font-size: 18px;
+  margin-bottom: 10px;
+  color: var(--snow);
+}
+.privacy-box p {
+  font-size: 15.5px;
+  color: var(--muted);
+}
+
+/* Roadmap Timeline */
+.road {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+}
+.road li {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 22px 20px;
+}
+.road li.now {
+  background: linear-gradient(180deg, rgba(0, 53, 128, 0.65), var(--surface));
+  border-color: rgba(255, 255, 255, 0.38);
+}
+.road .when {
+  display: inline-block;
+  font: 500 12px var(--mono);
+  letter-spacing: 0.04em;
+  color: #7eb8ff;
+  margin-bottom: 10px;
+}
+.road li.now .when {
+  color: var(--snow);
+  font-weight: 600;
+}
+.road p {
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.road li.now p {
+  color: var(--text);
+}
+
+/* Contact CTA */
+.contact {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--fin-blue), #091c3a);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 20px;
+  padding: 44px 40px;
+  margin: 12px 0 72px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 32px;
+  box-shadow: 0 24px 60px rgba(0, 12, 34, 0.55);
+}
+.contact-copy { max-width: 38em; }
+.contact h2 {
+  font-size: clamp(24px, 3.2vw, 34px);
+  margin-bottom: 12px;
+  color: var(--snow);
+}
+.contact p {
+  color: #d6e6fa;
+  font-size: 16px;
+}
+.btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font: 600 15px var(--body);
+  color: var(--fin-blue);
+  background: var(--snow);
+  border-radius: 10px;
+  padding: 14px 24px;
+  transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+}
+.btn:hover {
+  color: var(--fin-blue);
+  background: #e8f2ff;
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.36);
+}
+
+/* Footer */
+footer {
+  border-top: 1px solid var(--border);
+  padding: 32px 0 48px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.footer-inner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.footer-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--snow);
+  font-weight: 500;
+}
+.footer-logo-svg {
+  height: 24px;
+  width: auto;
+  display: block;
+}
+
+/* Responsive */
+@media (max-width: 940px) {
+  .steps, .road { grid-template-columns: repeat(2, 1fr); }
+  .two { grid-template-columns: 1fr; }
+}
+@media (max-width: 820px) {
+  .hero { grid-template-columns: 1fr; padding: 48px 0 44px; gap: 36px; }
+  .split-prose, .privacy-grid, .cards { grid-template-columns: 1fr; }
+  .contact { flex-direction: column; align-items: flex-start; padding: 32px 24px; }
+  .nav-links { display: none; }
+}
+@media (max-width: 520px) {
+  .steps, .road { grid-template-columns: 1fr; }
+  .feona-logo-svg { height: 24px; }
+  .brand-group { gap: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+
+<div class="topbar-wrap">
+  <header class="wrap top">
+    <div class="brand-group">
+      <a class="feona-logo-link" href="https://feona.eu/" aria-label="FEONA Oy">
+        <!-- Crisp Vector Reconstruction of FEONA Clover & Wordmark (Dark-Mode Inverted for High Contrast) -->
+        <svg class="feona-logo-svg" viewBox="0 0 360 96" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="FEONA logo">
+          <!-- Four-leaf clover icon -->
+          <g transform="translate(8, 6)">
+            <!-- Top-left heart leaf (White / Crisp Snow) -->
+            <path d="M36 37 C36 22, 27 8, 16 8 C8 8, 3 14, 3 22 C3 31, 15 37, 36 37 Z" fill="#ffffff"/>
+            <path d="M36 37 C21 37, 7 28, 7 17 C7 9, 13 4, 21 4 C30 4, 36 16, 36 37 Z" fill="#ffffff"/>
+            <!-- Top-right heart leaf (Ice Blue) -->
+            <path d="M40 37 C40 22, 49 8, 60 8 C68 8, 73 14, 73 22 C73 31, 61 37, 40 37 Z" fill="#8cc2ff"/>
+            <path d="M40 37 C55 37, 69 28, 69 17 C69 9, 63 4, 55 4 C46 4, 40 16, 40 37 Z" fill="#8cc2ff"/>
+            <!-- Bottom-left heart leaf (Ice Blue) -->
+            <path d="M36 41 C21 41, 7 50, 7 61 C7 69, 13 74, 21 74 C30 74, 36 62, 36 41 Z" fill="#8cc2ff"/>
+            <path d="M36 41 C36 56, 27 70, 16 70 C8 70, 3 64, 3 56 C3 47, 15 41, 36 41 Z" fill="#8cc2ff"/>
+            <!-- Bottom-right heart leaf (White / Crisp Snow) -->
+            <path d="M40 41 C55 41, 69 50, 69 61 C69 69, 63 74, 55 74 C46 74, 40 62, 40 41 Z" fill="#ffffff"/>
+            <path d="M40 41 C40 56, 49 70, 60 70 C68 70, 73 64, 73 56 C73 47, 61 41, 40 41 Z" fill="#ffffff"/>
+            <!-- Clover stem -->
+            <path d="M38 40 C39 56, 43 70, 50 80" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
+          </g>
+          <!-- Wordmark FEONA -->
+          <text x="104" y="67" fill="#ffffff" font-family="'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif" font-weight="700" font-size="54" letter-spacing="0.06em">FEONA</text>
+        </svg>
+      </a>
+      <span class="brand-divider" aria-hidden="true"></span>
+      <a class="brand-product" href="https://bongaa-birds.feona.eu/">BongaaBirds / Def</a>
+    </div>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#how"><span class="en">How it works</span><span class="fi">Toiminta</span></a>
+      <a href="#station"><span class="en">Station</span><span class="fi">Asema</span></a>
+      <a href="#who"><span class="en">Use cases</span><span class="fi">Käyttökohteet</span></a>
+      <a href="#plan"><span class="en">Roadmap</span><span class="fi">Suunnitelma</span></a>
+    </nav>
+    <div class="langs" role="group" aria-label="Language">
+      <button type="button" data-set="en">EN</button>
+      <button type="button" data-set="fi">FI</button>
+    </div>
+  </header>
+</div>
+
+<section class="wrap hero">
+  <div>
+    <p class="eyebrow"><span class="en">BongaaBirds-Def · Dual-Use Acoustic Detection</span><span class="fi">BongaaBirds-Def · Kaksikäyttöinen akustinen havaitseminen</span></p>
+    <h1><span class="en">A passive listening layer for small drones.</span><span class="fi">Passiivinen kuuntelukerros pienten droonien havaitsemiseen.</span></h1>
+    <p class="lead"><span class="en">BongaaBirds-Def is a network of solar-powered stations that recognise drones by sound. No radio emissions, no cameras, no mains power.</span><span class="fi">BongaaBirds-Def on aurinkoenergialla toimivien asemien verkko, joka tunnistaa droonit äänestä. Ei radiolähetystä, ei kameraa eikä verkkovirtaa.</span></p>
+    <div class="hero-actions">
+      <span class="chip"><span class="chip-pulse" aria-hidden="true"></span><span class="en">In development · independent validation planned for 2027</span><span class="fi">Kehitteillä · riippumaton validointi suunniteltu vuodelle 2027</span></span>
+      <span class="chip-origin"><span class="fin-flag-mini" aria-hidden="true"></span><span class="en">Designed in Espoo, Finland</span><span class="fi">Suunniteltu Espoossa</span></span>
+    </div>
+  </div>
+  <figure>
+    <div class="diagram-frame">
+      <svg viewBox="0 0 560 340" role="img" aria-labelledby="net-t">
+        <title id="net-t">Five listening stations around a drone</title>
+        <defs>
+          <radialGradient id="droneGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#f5a623" stop-opacity="0.28"/>
+            <stop offset="100%" stop-color="#f5a623" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="stationGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#6eb0ff" stop-opacity="0.45"/>
+            <stop offset="100%" stop-color="#6eb0ff" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <!-- Subtle Nordic acoustic grid -->
+        <g stroke="rgba(168,204,245,0.09)" stroke-width="1">
+          <line x1="0" y1="85" x2="560" y2="85"/>
+          <line x1="0" y1="170" x2="560" y2="170"/>
+          <line x1="0" y1="255" x2="560" y2="255"/>
+          <line x1="140" y1="0" x2="140" y2="340"/>
+          <line x1="280" y1="0" x2="280" y2="340"/>
+          <line x1="420" y1="0" x2="420" y2="340"/>
+        </g>
+        <!-- Acoustic waves -->
+        <circle cx="280" cy="110" r="145" fill="url(#droneGlow)"/>
+        <g fill="none" stroke="#f5a623" stroke-width="1.25">
+          <circle class="wave-ring" cx="280" cy="110" r="52" stroke-opacity="0.5"/>
+          <circle class="wave-ring w2" cx="280" cy="110" r="110" stroke-opacity="0.34"/>
+          <circle class="wave-ring w3" cx="280" cy="110" r="172" stroke-opacity="0.22"/>
+        </g>
+        <!-- TDOA vectors -->
+        <g stroke="#4b83c3" stroke-width="1.5" stroke-dasharray="4 5">
+          <line x1="80" y1="280" x2="280" y2="110"/>
+          <line x1="195" y1="316" x2="280" y2="110"/>
+          <line x1="365" y1="316" x2="280" y2="110"/>
+          <line x1="480" y1="280" x2="280" y2="110"/>
+          <line x1="280" y1="234" x2="280" y2="110"/>
+        </g>
+        <!-- Stations (Crisp Finnish White & Blue Nodes) -->
+        <g>
+          <circle cx="80" cy="280" r="24" fill="url(#stationGlow)"/>
+          <circle cx="80" cy="280" r="8" fill="#ffffff" stroke="#003580" stroke-width="2.5"/>
+          <circle cx="195" cy="316" r="24" fill="url(#stationGlow)"/>
+          <circle cx="195" cy="316" r="8" fill="#ffffff" stroke="#003580" stroke-width="2.5"/>
+          <circle cx="365" cy="316" r="24" fill="url(#stationGlow)"/>
+          <circle cx="365" cy="316" r="8" fill="#ffffff" stroke="#003580" stroke-width="2.5"/>
+          <circle cx="480" cy="280" r="24" fill="url(#stationGlow)"/>
+          <circle cx="480" cy="280" r="8" fill="#ffffff" stroke="#003580" stroke-width="2.5"/>
+          <circle cx="280" cy="234" r="26" fill="url(#stationGlow)"/>
+          <circle cx="280" cy="234" r="8" fill="#ffffff" stroke="#003580" stroke-width="2.5"/>
+        </g>
+        <!-- Drone -->
+        <g stroke="#f5a623" stroke-width="2.5" stroke-linecap="round">
+          <line x1="264" y1="94" x2="296" y2="126"/>
+          <line x1="296" y1="94" x2="264" y2="126"/>
+          <circle cx="264" cy="94" r="6" fill="none" stroke-width="1.5"/>
+          <circle cx="296" cy="94" r="6" fill="none" stroke-width="1.5"/>
+          <circle cx="264" cy="126" r="6" fill="none" stroke-width="1.5"/>
+          <circle cx="296" cy="126" r="6" fill="none" stroke-width="1.5"/>
+        </g>
+        <circle cx="280" cy="110" r="5" fill="#f5a623"/>
+        <!-- Labels -->
+        <g font-family="IBM Plex Mono, monospace" font-size="12">
+          <rect x="306" y="66" width="66" height="22" rx="4" fill="#091a32" stroke="rgba(245,166,35,0.45)"/>
+          <text x="316" y="81" class="en" fill="#f5a623">drone</text>
+          <text x="315" y="81" class="fi" fill="#f5a623">drooni</text>
+
+          <rect x="296" y="236" width="74" height="22" rx="4" fill="#091a32" stroke="rgba(255,255,255,0.45)"/>
+          <text x="306" y="251" class="en" fill="#ffffff">station</text>
+          <text x="312" y="251" class="fi" fill="#ffffff">asema</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption><span class="en">Sound reaches each station at a slightly different moment. Time-difference-of-arrival estimates direction and position.</span><span class="fi">Ääni saapuu jokaiselle asemalle hieman eri aikaan. Aikaerojen perusteella arvioidaan suunta ja sijainti.</span></figcaption>
+  </figure>
+</section>
+
+<main>
+<section class="sec wrap" id="gap">
+  <div class="sec-head">
+    <span class="sec-kicker"><span class="en">The Gap</span><span class="fi">Tarve</span></span>
+    <h2><span class="en">Small, slow, low drones are hard to see.</span><span class="fi">Pienet, hitaat ja matalalla lentävät droonit ovat vaikeasti havaittavia.</span></h2>
+  </div>
+  <div class="split-prose">
+    <p><span class="en">Radar struggles with small, slow targets close to the ground. Cameras need daylight and a clear view. Radio-frequency detection cannot spot drones that fly without a radio link.</span><span class="fi">Tutkan on vaikea havaita pieniä ja hitaita kohteita lähellä maanpintaa. Kamerat tarvitsevat valoa ja esteettömän näkymän. Radiotaajuushavainnointi ei tunnista drooneja, jotka lentävät ilman radiolinkkiä.</span></p>
+    <p><span class="en">A passive acoustic layer fills the gap at low cost. It works in darkness and fog and needs no line of sight—complementing radar and radio-frequency systems rather than replacing them.</span><span class="fi">Passiivinen akustinen kerros täyttää aukon edullisesti. Se toimii pimeässä ja sumussa eikä tarvitse näköyhteyttä — se täydentää tutka- ja radiotaajuusjärjestelmiä, ei korvaa niitä.</span></p>
+  </div>
+</section>
+
+<section class="sec wrap" id="how">
+  <div class="sec-head">
+    <span class="sec-kicker"><span class="en">Pipeline</span><span class="fi">Toimintaperiaate</span></span>
+    <h2><span class="en">How it works</span><span class="fi">Näin se toimii</span></h2>
+  </div>
+  <ol class="steps">
+    <li><h3><span class="en">Listen</span><span class="fi">Kuuntele</span></h3><p><span class="en">Microphones on each station record the surrounding sound. Speech is filtered out on the station.</span><span class="fi">Asemien mikrofonit tallentavat ympäristön äänen. Puhe suodatetaan pois asemalla.</span></p></li>
+    <li><h3><span class="en">Recognise</span><span class="fi">Tunnista</span></h3><p><span class="en">FEONA's own model separates drones from birds, traffic and wind, on the station itself.</span><span class="fi">FEONAn oma malli erottaa droonit linnuista, liikenteestä ja tuulesta suoraan asemalla.</span></p></li>
+    <li><h3><span class="en">Locate</span><span class="fi">Paikanna</span></h3><p><span class="en">GPS-synchronised stations compare arrival times of the sound to estimate direction and position.</span><span class="fi">GPS-synkronoidut asemat vertaavat äänen saapumisaikoja ja arvioivat suunnan ja sijainnin.</span></p></li>
+    <li><h3><span class="en">Alert</span><span class="fi">Hälytä</span></h3><p><span class="en">An alert view and an open interface pass detections to an operator or an integrator's system.</span><span class="fi">Hälytysnäkymä ja avoin rajapinta välittävät havainnot operaattorille tai integraattorin järjestelmään.</span></p></li>
+  </ol>
+</section>
+
+<section class="sec wrap" id="station">
+  <div class="sec-head">
+    <span class="sec-kicker"><span class="en">Hardware &amp; Interface</span><span class="fi">Laitteisto ja rajapinta</span></span>
+    <h2><span class="en">The station</span><span class="fi">Asema</span></h2>
+  </div>
+  <div class="two">
+    <ul class="facts">
+      <li><span class="en">Solar panel and battery. No mains power, no cabling.</span><span class="fi">Aurinkopaneeli ja akku. Ei verkkovirtaa eikä kaapelointia.</span></li>
+      <li><span class="en">Mobile data link and GPS time synchronisation.</span><span class="fi">Mobiilidatayhteys ja GPS-aikasynkronointi.</span></li>
+      <li><span class="en">Replaceable modules: a failed part is swapped, not the whole station.</span><span class="fi">Vaihdettavat moduulit: viallinen osa vaihdetaan, ei koko asemaa.</span></li>
+      <li><span class="en">Microphones only. No camera.</span><span class="fi">Vain mikrofonit. Ei kameraa.</span></li>
+      <li><span class="en">Open interface to existing radar and radio-detection systems.</span><span class="fi">Avoin rajapinta olemassa oleviin tutka- ja radiotunnistusjärjestelmiin.</span></li>
+    </ul>
+    <div class="target">
+      <span class="tag"><span class="en">Design target · not yet measured</span><span class="fi">Suunnittelutavoite · ei vielä mitattu</span></span>
+      <div class="target-metrics">
+        <div>
+          <div class="metric-val">150 m</div>
+          <div class="metric-lbl"><span class="en">target range</span><span class="fi">tavoite-etäisyys</span></div>
+        </div>
+        <div>
+          <div class="metric-val">&lt; 1 / day</div>
+          <div class="metric-lbl"><span class="en">false alarms / node</span><span class="fi">virhehälytykset / vrk</span></div>
+        </div>
+      </div>
+      <p><span class="en">A small multirotor detected at 150 m in rural background noise, with fewer than one false alarm per station per day. An independent party measures and confirms the results in 2027.</span><span class="fi">Pieni monikopteri havaitaan 150 metrin etäisyydeltä maaseudun taustamelussa, ja virhehälytyksiä on alle yksi asemaa kohden vuorokaudessa. Riippumaton taho mittaa ja vahvistaa tulokset vuonna 2027.</span></p>
+    </div>
+  </div>
+</section>
+
+<section class="sec wrap" id="who">
+  <div class="sec-head">
+    <span class="sec-kicker"><span class="en">Applications</span><span class="fi">Käyttökohteet</span></span>
+    <h2><span class="en">Who it is for</span><span class="fi">Kenelle se on tarkoitettu</span></h2>
+  </div>
+  <div class="cards">
+    <article>
+      <div class="card-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      </div>
+      <h3><span class="en">Critical infrastructure</span><span class="fi">Kriittinen infrastruktuuri</span></h3>
+      <p><span class="en">A station network around the site, with an alert service.</span><span class="fi">Asemaverkko kohteen ympärillä ja hälytyspalvelu.</span></p>
+    </article>
+    <article>
+      <div class="card-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+      </div>
+      <h3><span class="en">Municipal preparedness and events</span><span class="fi">Kuntien valmius ja tapahtumat</span></h3>
+      <p><span class="en">Temporary networks for events and protected areas.</span><span class="fi">Väliaikaiset verkot tapahtumiin ja suojeltaviin alueisiin.</span></p>
+    </article>
+    <article>
+      <div class="card-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/></svg>
+      </div>
+      <h3><span class="en">Defence and security integrators</span><span class="fi">Puolustus- ja turvallisuusalan integraattorit</span></h3>
+      <p><span class="en">Stations and data through an interface, as one layer in a multi-sensor system.</span><span class="fi">Asemat ja data rajapinnan kautta osana monianturijärjestelmää.</span></p>
+    </article>
+  </div>
+</section>
+
+<section class="sec wrap" id="privacy">
+  <div class="sec-head">
+    <span class="sec-kicker"><span class="en">Privacy &amp; Dual-Use</span><span class="fi">Tietosuoja ja kaksikäyttö</span></span>
+    <h2><span class="en">Aircraft and birds, not people.</span><span class="fi">Ilma-aluksia ja lintuja, ei ihmisiä.</span></h2>
+  </div>
+  <div class="privacy-grid">
+    <div class="privacy-box">
+      <h3><span class="en">Privacy by design</span><span class="fi">Sisäänrakennettu tietosuoja</span></h3>
+      <p><span class="en">Speech is filtered out on the station and is never stored or sent. Stations carry no camera. Detection data is stored on FEONA's server in the EU, with a data protection impact assessment made before any city pilot.</span><span class="fi">Puhe suodatetaan pois asemalla, eikä sitä tallenneta tai lähetetä. Asemissa ei ole kameraa. Havaintotiedot tallennetaan FEONAn palvelimelle EU:ssa, ja tietosuojan vaikutustenarviointi tehdään ennen kaupunkipilotteja.</span></p>
+    </div>
+    <div class="privacy-box">
+      <h3><span class="en">Dual-use architecture</span><span class="fi">Kaksikäyttöinen arkkitehtuuri</span></h3>
+      <p><span class="en">The same platform recognises birds for biodiversity monitoring (BongaaBirds). Export classification is checked with the Finnish authorities before any export.</span><span class="fi">Sama alusta tunnistaa lintuja luonnon monimuotoisuuden seurantaan (BongaaBirds). Vientiluokitus tarkistetaan Suomen viranomaisilta ennen vientiä.</span></p>
+    </div>
+  </div>
+</section>
+
+<section class="sec wrap" id="plan">
+  <div class="sec-head">
+    <span class="sec-kicker"><span class="en">Milestones</span><span class="fi">Aikataulu</span></span>
+    <h2><span class="en">Where we are, and the plan</span><span class="fi">Missä olemme ja suunnitelma</span></h2>
+  </div>
+  <ol class="road">
+    <li class="now"><span class="when"><span class="en">Now · Baseline</span><span class="fi">Nyt · Lähtötaso</span></span><p><span class="en">The first BongaaBirds station, BB-A02, is built and field-tested, with more than 240 hours of recordings.</span><span class="fi">Ensimmäinen BongaaBirds-asema BB-A02 on rakennettu ja testattu kentällä, ja sillä on yli 240 tuntia äänitteitä.</span></p></li>
+    <li><span class="when"><span class="en">Planned · Mar–Apr 2027</span><span class="fi">Suunniteltu · maalis–huhti 2027</span></span><p><span class="en">Drone sound data and the first detection model. Five prototype stations. Laboratory measurements.</span><span class="fi">Droonien ääniaineisto ja ensimmäinen tunnistusmalli. Viisi prototyyppiasemaa. Laboratoriomittaukset.</span></p></li>
+    <li><span class="when"><span class="en">Planned · May–Jun 2027</span><span class="fi">Suunniteltu · touko–kesä 2027</span></span><p><span class="en">Independent field validation and a customer demonstration of a five-station network.</span><span class="fi">Riippumaton kenttävalidointi ja viiden aseman verkon asiakasdemonstraatio.</span></p></li>
+    <li><span class="when"><span class="en">Planned · From 2028</span><span class="fi">Suunniteltu · vuodesta 2028</span></span><p><span class="en">First paying sites, if the validation meets customers' requirements.</span><span class="fi">Ensimmäiset maksavat kohteet, jos validointi täyttää asiakkaiden vaatimukset.</span></p></li>
+  </ol>
+</section>
+
+<section class="wrap" id="contact">
+  <div class="contact">
+    <div class="contact-copy">
+      <h2><span class="en">Pilot sites and integration partners wanted</span><span class="fi">Etsimme pilottikohteita ja integraatiokumppaneita</span></h2>
+      <p><span class="en">We are talking with organisations that could host a demonstration or connect BongaaBirds-Def to their own detection systems. Get in touch through the BongaaBirds site.</span><span class="fi">Keskustelemme organisaatioiden kanssa, jotka voisivat isännöidä demonstraation tai liittää BongaaBirds-Defin omiin havaintojärjestelmiinsä. Ota yhteyttä BongaaBirds-sivun kautta.</span></p>
+    </div>
+    <a class="btn" href="https://bongaa-birds.feona.eu/"><span class="en">Contact FEONA</span><span class="fi">Ota yhteyttä FEONAan</span><span aria-hidden="true">→</span></a>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap footer-inner">
+    <div class="footer-brand">
+      <svg class="footer-logo-svg" viewBox="0 0 360 96" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="FEONA">
+        <g transform="translate(8, 6)">
+          <path d="M36 37 C36 22, 27 8, 16 8 C8 8, 3 14, 3 22 C3 31, 15 37, 36 37 Z" fill="#ffffff"/>
+          <path d="M36 37 C21 37, 7 28, 7 17 C7 9, 13 4, 21 4 C30 4, 36 16, 36 37 Z" fill="#ffffff"/>
+          <path d="M40 37 C40 22, 49 8, 60 8 C68 8, 73 14, 73 22 C73 31, 61 37, 40 37 Z" fill="#8cc2ff"/>
+          <path d="M40 37 C55 37, 69 28, 69 17 C69 9, 63 4, 55 4 C46 4, 40 16, 40 37 Z" fill="#8cc2ff"/>
+          <path d="M36 41 C21 41, 7 50, 7 61 C7 69, 13 74, 21 74 C30 74, 36 62, 36 41 Z" fill="#8cc2ff"/>
+          <path d="M36 41 C36 56, 27 70, 16 70 C8 70, 3 64, 3 56 C3 47, 15 41, 36 41 Z" fill="#8cc2ff"/>
+          <path d="M40 41 C55 41, 69 50, 69 61 C69 69, 63 74, 55 74 C46 74, 40 62, 40 41 Z" fill="#ffffff"/>
+          <path d="M40 41 C40 56, 49 70, 60 70 C68 70, 73 64, 73 56 C73 47, 61 41, 40 41 Z" fill="#ffffff"/>
+          <path d="M38 40 C39 56, 43 70, 50 80" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
+        </g>
+        <text x="104" y="67" fill="#ffffff" font-family="'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif" font-weight="700" font-size="54" letter-spacing="0.06em">FEONA</text>
+      </svg>
+      <span>· Espoo, Finland</span>
+    </div>
+    <span><span class="en">BongaaBirds-Def is under development; figures marked as targets are not yet measured.</span><span class="fi">BongaaBirds-Def on kehitteillä; tavoitteiksi merkittyjä lukuja ei ole vielä mitattu.</span></span>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  function set(l){
+    root.setAttribute("data-lang",l); root.setAttribute("lang",l);
+    try{localStorage.setItem("bbdef-lang",l)}catch(e){}
+  }
+  var l="en", h=(location.hash||"").replace("#","");
+  if(h==="fi"||h==="en"){l=h}
+  else{
+    try{var s=localStorage.getItem("bbdef-lang"); if(s==="fi"||s==="en") l=s; else if((navigator.language||"").toLowerCase().indexOf("fi")===0) l="fi";}catch(e){}
+  }
+  set(l);
+  var b=document.querySelectorAll(".langs button");
+  for(var i=0;i<b.length;i++){b[i].addEventListener("click",function(){set(this.getAttribute("data-set"))})}
+})();
+</script>
+</body>
+</html>
